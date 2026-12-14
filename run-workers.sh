@@ -48,7 +48,7 @@ df -h / | tail -1
 
 # --- Wait for the gateway: it can be down for a while (PC reboot, tunnel rotation). ---
 waited=0
-until err=$(curl -fsS -m 10 -o /dev/null "${TB_GATEWAY%/}/health" 2>&1); do
+until err=$(curl -fsS -A TokenBrokerWorker/1.0 -m 10 -o /dev/null "${TB_GATEWAY%/}/health" 2>&1); do
   echo "health check: $err"
   if [ "$waited" -ge 20 ]; then
     echo "::error::The gateway's /health did not answer for 20 minutes; it is down, not this runner."

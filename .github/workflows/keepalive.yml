@@ -39,7 +39,7 @@ jobs:
           # A cold node may need to pull the model first, so allow a few minutes
           # and retry (the gateway returns 503 until a node can take the job).
           for attempt in 1 2 3 4; do
-            code=$(curl -sS -m 240 -o resp.json -w '%{http_code}' \
+            code=$(curl -sS -A TokenBrokerWorker/1.0 -m 240 -o resp.json -w '%{http_code}' \
               "$TB_GATEWAY/v1/chat/completions" \
               -H "Authorization: Bearer $TB_API_KEY" -H 'Content-Type: application/json' \
               -d "{\"model\":\"$KEEPALIVE_MODEL\",\"max_tokens\":32,\"messages\":[{\"role\":\"user\",\"content\":\"Reply with the single word: alive\"}]}") || code=000
