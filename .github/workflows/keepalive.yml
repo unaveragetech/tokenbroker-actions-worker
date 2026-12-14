@@ -23,6 +23,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh workflow enable worker.yml --repo "$GITHUB_REPOSITORY" || true
+          gh workflow enable bigmoe.yml --repo "$GITHUB_REPOSITORY" || true
           gh workflow enable keepalive.yml --repo "$GITHUB_REPOSITORY" || true
 
       - name: Send one prompt through the network

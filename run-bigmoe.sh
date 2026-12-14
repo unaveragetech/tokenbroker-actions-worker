@@ -75,13 +75,28 @@ cat > worker-config-bmoe.json <<EOT
 }
 EOT
 
+# --- Wait for the gateway: it can be down for a while (PC reboot, tunnel rotation). ---
+waited=0
+until curl -fsS -m 10 "${TB_GATEWAY%/}/health" >/dev/null 2>&1; do
+  if [ "$waited" -ge 20 ]; then
+    echo "::error::The gateway's /health did not answer for 20 minutes; it is down, not this runner."
+    exit 1
+  fi
+  echo "gateway not answering yet, retrying in 60s (${waited}m so far)"
+  sleep 60; waited=$((waited + 1))
+done
+RUN_FOR=$((RUN_FOR - waited))  # stay inside the job's time limit
+
 ( timeout "${RUN_FOR}m" python -u -X faulthandler worker.py --config worker-config-bmoe.json --headless --multi 2>&1 \
     | tee /tmp/worker-bmoe.log | sed -u 's/^/[bmoe] /' ) &
 WPID=$!
 
-sleep 90
+for _ in $(seq 1 60); do
+  grep -q "heartbeat ok" /tmp/worker-bmoe.log && break
+  sleep 10
+done
 if ! grep -q "heartbeat ok" /tmp/worker-bmoe.log; then
-  echo "::error::The gateway did not accept the node's heartbeat within 90s (revoked/invalid token, or gateway unreachable). Recent output:"
+  echo "::error::The gateway did not accept the node's heartbeat within 10 minutes (revoked/invalid token, or gateway unreachable). Recent output:"
   tail -n 10 /tmp/worker-bmoe.log
   pkill -f worker.py || true
   exit 1

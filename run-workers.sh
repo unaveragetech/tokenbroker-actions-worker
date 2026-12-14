@@ -46,6 +46,18 @@ fi
 echo "Ollama $(curl -fs "$OLLAMA_URL/api/version") ready, models in $MODELS_DIR"
 df -h / | tail -1
 
+# --- Wait for the gateway: it can be down for a while (PC reboot, tunnel rotation). ---
+waited=0
+until curl -fsS -m 10 "${TB_GATEWAY%/}/health" >/dev/null 2>&1; do
+  if [ "$waited" -ge 20 ]; then
+    echo "::error::The gateway's /health did not answer for 20 minutes; it is down, not this runner."
+    exit 1
+  fi
+  echo "gateway not answering yet, retrying in 60s (${waited}m so far)"
+  sleep 60; waited=$((waited + 1))
+done
+RUN_FOR=$((RUN_FOR - waited))  # stay inside the job's time limit
+
 # --- Workers ---
 declare -a LOGS=()
 declare -a PIDS=()
